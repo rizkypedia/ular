@@ -20,7 +20,6 @@ var userCreateCmd = &cobra.Command{
 }
 
 func init() {
-	// Wichtig: An userCmd anhängen, nicht an rootCmd
 	userCmd.AddCommand(userCreateCmd)
 
 	userCreateCmd.Flags().StringVarP(&role, "role", "r", "member", "Rolle des Benutzers")

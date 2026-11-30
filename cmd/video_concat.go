@@ -8,7 +8,7 @@ import (
 )
 
 var concatFileName string
-
+var output string
 var videoConcatCmd = &cobra.Command{
 	Use:   "concat [DIR]",
 	Short: "Reads a direcory of splitted video files and concatenate them in a file",
@@ -16,7 +16,10 @@ var videoConcatCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		directory := args[0]
 		fmt.Printf("Reading directory '%s'\n", directory)
-		internal.CreateConcatFileFromDir(directory, concatFileName)
+		result := internal.CreateConcatFileFromDir(directory, concatFileName)
+		fmt.Printf("Concatenating files containing in %s", result)
+		internal.TransformVideoFromFile(result, output)
+		fmt.Println("Finish")
 		return nil
 	},
 }
@@ -24,6 +27,6 @@ var videoConcatCmd = &cobra.Command{
 func init() {
 	// Wichtig: An videoConcatCmd anhängen, nicht an rootCmd
 	videoCmd.AddCommand(videoConcatCmd)
-
+	videoConcatCmd.Flags().StringVar(&output, "output", "output.mp4", "Name of the outpit video file")
 	videoConcatCmd.Flags().StringVar(&concatFileName, "concatfile", "concat.txt", "Name of the concat file")
 }

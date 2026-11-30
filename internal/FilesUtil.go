@@ -10,9 +10,9 @@ import (
 var ErrDirectoryNotFound = errors.New("Directory does not exists")
 var ErrFileSave = errors.New("Could not save file")
 
-func CreateConcatFileFromDir(directory string, concatFileName string) {
+func CreateConcatFileFromDir(directory string, concatFileName string) string {
 	files, err := os.ReadDir(directory)
-	if err != nil {
+	if !DirExists(directory) {
 		panic(ErrDirectoryNotFound)
 	}
 	var sb strings.Builder
@@ -39,8 +39,28 @@ func CreateConcatFileFromDir(directory string, concatFileName string) {
 		panic(ErrFileSave)
 	}
 	sb.Reset()
+	return newFileName
 }
 
 func SaveFile(filename string, content string) error {
 	return os.WriteFile(filename, []byte(content), 0644)
+}
+
+func FileOrDirExists(path string) (bool, error) {
+	_, err := os.Stat(path)
+
+	if err == nil {
+		return true, nil
+	}
+
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+
+	return false, err
+}
+
+func DirExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }

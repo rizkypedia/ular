@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -25,6 +26,11 @@ func CreateConcatFileFromDir(directory string, concatFileName string) string {
 		if fileName == ".DS_STORE" || fileName[0] == '.' {
 			continue
 		}
+
+		if !IsVideoFile(fileName) {
+			continue
+		}
+
 		sb.WriteString("file")
 		sb.WriteString(" ")
 		sb.WriteByte('\'')
@@ -63,4 +69,13 @@ func FileOrDirExists(path string) (bool, error) {
 func DirExists(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
+}
+
+func IsVideoFile(filename string) bool {
+	switch strings.ToLower(filepath.Ext(filename)) {
+	case ".avi", ".mp4", ".m4v", ".mkv", ".wmv":
+		return true
+	default:
+		return false
+	}
 }

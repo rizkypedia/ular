@@ -1,0 +1,28 @@
+APP_NAME := ular
+DIST_DIR := dist
+
+REMOTE := 
+REMOTE_DIR := 
+
+MAC_ARCH := $(shell go env GOHOSTARCH)
+LINUX_ARCH := amd64
+
+.PHONY: build build-mac build-linux build-all deploy clean
+
+build: build-mac
+
+build-mac:
+	mkdir -p $(DIST_DIR)
+	GOOS=darwin GOARCH=$(MAC_ARCH) CGO_ENABLED=0 go build -o $(DIST_DIR)/$(APP_NAME)-mac .
+
+build-linux:
+	mkdir -p $(DIST_DIR)
+	GOOS=linux GOARCH=$(LINUX_ARCH) CGO_ENABLED=0 go build -o $(DIST_DIR)/$(APP_NAME)-linux .
+
+build-all: build-mac build-linux
+
+deploy: build-linux
+	rsync -avhP $(DIST_DIR)/$(APP_NAME)-linux $(REMOTE):$(REMOTE_DIR)$(APP_NAME)
+
+clean:
+	rm -rf $(DIST_DIR)

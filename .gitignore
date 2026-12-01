@@ -22,3 +22,6 @@ vendor/
 .vscode/
 *.swp
 *.swo
+
+/dist
+Makefile

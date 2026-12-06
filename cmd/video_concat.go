@@ -18,7 +18,7 @@ var videoConcatCmd = &cobra.Command{
 		fmt.Printf("Reading directory '%s'\n", directory)
 		result := internal.CreateConcatFileFromDir(directory, concatFileName)
 		fmt.Printf("Concatenating files containing in %s", result)
-		internal.TransformVideoFromFile(result, output)
+		internal.TransformVideoFromFile(result, directory+"/"+output)
 		fmt.Println("Finish")
 		return nil
 	},

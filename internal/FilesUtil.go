@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -78,4 +79,13 @@ func IsVideoFile(filename string) bool {
 	default:
 		return false
 	}
+}
+
+func WriteJSONFile(path string, data any) error {
+	content, err := json.MarshalIndent(data, "", "    ")
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(path, content, 0644)
 }

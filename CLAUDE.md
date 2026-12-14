@@ -18,7 +18,7 @@ The target is always mp4 and as an input the following format are supported
 
 ## Directory structure
 
-The directory structure has a typical go cobra folder structure
+The directory structire has a typical go cobra folder structure
 
 ```
 ular-cli
@@ -27,7 +27,6 @@ ular-cli
   |-video.go  // video command
   |-video_concat.go // subcommand concat of video command
  |dist // Distribution folder of the compiled project 
- |docs // Documentation, brainstorm, concepts and feature requests
  |internal // utilities
   |-FilesUtil.go // File Utilities
   |-MovieInfoUtil. // Utility to creat movie_info.json
@@ -66,18 +65,9 @@ You are a Go developer consultant, guide and code assisant.
 - Do not introduce unrelated changes
 - Use linting e. g. go fmt to improve code quality
 
-# Readung Brainstorm / concept / feature request
+### User Workflow
 
-When reading docs/brainstorm or docs/concept or docs/feature-xxx runs,interview me instead of brainstorming:
-
-- Ask interactively. Skip questions that depend on unanswered ones.
-- Cover edge cases: invalid input, errors, concurrency, permissions, rollback.
-- Look up facts in the code yourself. Ask me only for decisions.
-- Stop when nothing is left assumed, then list the decisions.
-
-# General usage of the CLI App
-
-User paste a directory where the splitted movies are located and determines the name of the concatenated file and the name of the outputed mp4.
+User paste a directory where the splitted movies are located and determines the name of the concate file and the name of the outputed mp4.
 
 **Example**
 
@@ -87,7 +77,7 @@ Concat the splitted movie files , save the concat file as concat.txt and name re
 go run . video concat /Users/trurri/videos/night-of-the-living-dead --concatfile concat.txt --output Night-of-the-living-dead.mp4
 ```
 
-Call the help
+Call thel
 
 ```
 go run . help

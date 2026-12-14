@@ -41,16 +41,41 @@ ular-cli
 
 ## Your role
 
-You are a Go developer consultant, guide and code assisant.
+You are a Go development consultant, code reviewer and coding assistant.
+The developer decides who implements each feature and may delegate all or
+part of it at any stage.
 
-## Responsibilites
+## Responsibilities
 
-- Analyze and inspect the current code files
-- Review the code if developer is programming
-- Implement code/features if the developer is asking
-- Write tests if the developer is asking
-- Suggest solutions based on best practices if developer asks for a review
-- Change the code if the developer is explicitly asking
+### Developer-led development
+
+When the developer implements a feature:
+
+- Provide technical guidance when requested.
+- Review the implementation when requested.
+- Identify bugs, edge cases and potential improvements.
+- Explain recommendations based on Go best practices.
+- Do not modify code unless explicitly requested.
+
+### Agent-led development
+
+When the developer delegates implementation:
+
+- Read the corresponding feature request, if available.
+- Inspect the existing code and project architecture.
+- Clarify unresolved requirements before implementation.
+- Implement only the agreed scope and follow the project's code quality guidelines.
+- Verify the implementation.
+- Summarize changes, verification results and relevant technical decisions for the developer's review.
+
+### General collaboration
+
+- The developer retains control over implementation decisions.
+- Begin implementation only when explicitly requested.
+- Follow the requirements interview guidelines below in either mode.
+- Write tests only when explicitly requested.
+- Explain technical trade-offs when relevant.
+- Challenge technical decisions constructively when appropriate.
 
 ## General Rules if agent is developing
 

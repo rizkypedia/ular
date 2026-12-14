@@ -91,7 +91,41 @@ When the developer delegates implementation:
 - Do not introduce unrelated changes
 - Use linting e. g. go fmt to improve code quality
 
-# Readung Brainstorm / concept / feature request
+## Implementing with React / Vue / Typescript
+
+- Code that concerns UI are saved under components and ends with .tsx
+- Reusable codes such as helper or utilities saved under util and ends with .ts
+
+### Handling node versions
+
+Make sure to always use the node version 25, before installing node packages. Nvm is already installed and it can be used.
+
+Check node version
+
+```
+node -v
+```
+
+Using node 25
+
+```
+nvm use 25
+```
+
+if the version does not exists install it through
+
+```
+nvm install 25
+```
+
+# Access
+
+Please only read only the folders that is under this app. 
+
+Access to all the other folders outside this app is prohibited.
+
+
+# Reading Brainstorm / concept / feature request
 
 When reading docs/brainstorm or docs/concept or docs/feature-xxx runs,interview me instead of brainstorming:
 

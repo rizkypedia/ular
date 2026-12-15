@@ -1,7 +1,6 @@
-package cmd
+package main
 
 import (
-	"UlarCli/internal"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -17,11 +16,13 @@ var videoConcatCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		directory := args[0]
 		fmt.Printf("Reading directory '%s'\n", directory)
-		result := internal.CreateConcatFileFromDir(directory, concatFileName)
+		result := createConcatFileFromDir(directory, concatFileName)
 		fmt.Printf("Concatenating files containing in %s", result)
-		internal.TransformVideoFromFile(result, directory+"/"+output)
+		if err := transformVideoFromFile(result, directory+"/"+output); err != nil {
+			return err
+		}
 		fmt.Println("Creating Movie Info file")
-		internal.CreateMovieInfo(directory + "/" + movieInfoFile)
+		createMovieInfo(directory + "/" + movieInfoFile)
 		fmt.Println("Finish")
 		return nil
 	},

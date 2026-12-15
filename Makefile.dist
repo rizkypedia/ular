@@ -1,8 +1,8 @@
 APP_NAME := ular
 DIST_DIR := dist
 
-REMOTE := 
-REMOTE_DIR := 
+REMOTE ?=
+REMOTE_DIR ?=
 
 MAC_ARCH := $(shell go env GOHOSTARCH)
 LINUX_ARCH := amd64
@@ -13,15 +13,16 @@ build: build-mac
 
 build-mac:
 	mkdir -p $(DIST_DIR)
-	GOOS=darwin GOARCH=$(MAC_ARCH) CGO_ENABLED=0 go build -o $(DIST_DIR)/$(APP_NAME)-mac .
+	GOOS=darwin GOARCH=$(MAC_ARCH) CGO_ENABLED=0 go build -o $(DIST_DIR)/$(APP_NAME)-mac ./cmd/cli
 
 build-linux:
 	mkdir -p $(DIST_DIR)
-	GOOS=linux GOARCH=$(LINUX_ARCH) CGO_ENABLED=0 go build -o $(DIST_DIR)/$(APP_NAME)-linux .
+	GOOS=linux GOARCH=$(LINUX_ARCH) CGO_ENABLED=0 go build -o $(DIST_DIR)/$(APP_NAME)-linux ./cmd/cli
 
 build-all: build-mac build-linux
 
 deploy: build-linux
+	@test -n "$(strip $(REMOTE))" && test -n "$(strip $(REMOTE_DIR))" || { echo "Set REMOTE and REMOTE_DIR before deploying." >&2; exit 1; }
 	rsync -avhP $(DIST_DIR)/$(APP_NAME)-linux $(REMOTE):$(REMOTE_DIR)$(APP_NAME)
 
 clean:

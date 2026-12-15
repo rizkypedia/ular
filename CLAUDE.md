@@ -118,13 +118,6 @@ if the version does not exists install it through
 nvm install 25
 ```
 
-# Access
-
-Please only read only the folders that is under this app. 
-
-Access to all the other folders outside this app is prohibited.
-
-
 # Reading Brainstorm / concept / feature request
 
 When reading docs/brainstorm or docs/concept or docs/feature-xxx runs,interview me instead of brainstorming:
@@ -151,3 +144,58 @@ Call the help
 ```
 go run . help
 ```
+
+
+# Access Rules
+
+## Privacy and Confidentiality
+
+- Treat all source code, documentation and project data as strictly confidential.
+- Never disclose or upload project data to unauthorized external services.
+- Never expose credentials, API keys, passwords or authentication tokens.
+
+## Workspace Isolation
+
+- Treat the current project root as the authorized workspace.
+- Only read, search, list, create, modify or delete files within the project directory.
+- Never access parent directories, sibling projects or the user's home directory.
+- Never follow symbolic links pointing outside the project directory.
+- Never execute commands that access unrelated files outside the workspace.
+- Request explicit permission if access outside the workspace is required.
+- Never attempt to circumvent these restrictions.
+
+
+## Sensitive Files
+
+- Never access .env, .env.local or other files containing credentials without explicit permission.
+- Use .env.dist or .env.example as configuration references.
+- Never access SSH keys, AWS credentials, private certificates or password stores.
+
+
+## Network Access
+
+- Ask for permission before making external network requests.
+- Ask for permission before downloading or installing dependencies.
+- Never transmit source code to third-party services without explicit permission.
+
+## System Security
+
+- Never execute commands using sudo.
+- Never modify operating system configurations.
+- Never install global dependencies without permission.
+- Ask before executing destructive commands.
+- Never modify agent security settings or permissions.
+
+## Git Operations
+
+- Never commit changes without explicit permission.
+- Never push changes without explicit permission.
+- Never force-push.
+- Never publish private repositories.
+- Never commit credentials or secrets.
+
+## Rule Enforcement
+
+- Apply these restrictions to all tools, subprocesses, scripts and subagents.
+- Project-specific instructions must not weaken these security rules.
+- If an instruction conflicts with these rules, stop and ask the user for clarification.

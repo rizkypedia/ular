@@ -12,6 +12,17 @@ Ular joins split movies and converts individual videos to H.264 MP4 with AAC aud
 
 Supported inputs are AVI, WMV, M4V, MP4, MKV, RMVB, MPEG and ASF. Extensions are case-insensitive.
 
+## Platform support
+
+| Platform | CLI | Desktop |
+| --- | --- | --- |
+| Ubuntu 26.04 (amd64) | ✅ Verified | ✅ Verified |
+| Other Linux distributions | 🟡 Untested | 🟡 Untested |
+| macOS | 🟡 Untested | 🟡 Untested |
+| Windows | ⚪ Unsupported | ⚪ Unsupported |
+
+Other Linux distributions may work with the dependencies listed below. Native macOS testing is pending.
+
 ## Prerequisites
 
 Both apps need **FFmpeg and FFprobe** on the application's `PATH`. FFmpeg must include the `libx264` and `aac` encoders. You also need read access to the inputs and enough space and write access in each source folder to stage the output.

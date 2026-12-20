@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {"build": "tsc --noEmit --strict --jsx react-jsx --module esnext --moduleResolution bundler --target es2022 --skipLibCheck src/components/App.tsx && vite build"},
+  "dependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@wailsio/runtime": "3.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  }
+}

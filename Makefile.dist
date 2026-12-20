@@ -27,3 +27,19 @@ deploy: build-linux
 
 clean:
 	rm -rf $(DIST_DIR)
+
+WAILS3 ?= wails3
+.PHONY: desktop-bindings desktop-frontend dev-desktop build-desktop
+
+desktop-bindings:
+	$(WAILS3) generate bindings -ts -i -clean=false -noevents -noindex -f '-tags desktop' ./cmd/desktop
+
+desktop-frontend:
+	cd frontend && npm run build
+
+dev-desktop: desktop-frontend
+	go run -tags desktop ./cmd/desktop
+
+build-desktop: desktop-frontend
+	mkdir -p $(DIST_DIR)
+	go build -tags desktop,production -o $(DIST_DIR)/$(APP_NAME)-desktop ./cmd/desktop

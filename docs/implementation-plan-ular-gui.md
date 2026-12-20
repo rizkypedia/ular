@@ -2,15 +2,13 @@
 
 **Scope** — Implement the [approved specification](feature-ular-gui.md) for private local use on macOS and Ubuntu Desktop. The specification governs observable behaviour. Package names, interfaces and implementation techniques below are proposals. See the [milestone 1 review](baseline-ular-gui.md) for baseline findings and verification status.
 
-## Session handoff — 2026-12-15
+## Session handoff — 2026-12-20
 
-**Paused after milestone 5. Next up is [milestone 6](#6-own-queue-state-in-go), which has not started.** Resume in this working tree. Read `AGENTS.md`, the [approved specification](feature-ular-gui.md) and the milestone 5 review below before coding. Linux is the priority. Native macOS verification is deferred and does not block Linux work.
+**Milestone 10 is complete for the available Ubuntu host.** See the [release checklist](#10-verify-delivery-and-document-migration) for evidence and remaining platform checks.
 
-- **Working tree** — At handoff, branch `main` was at `79d661d`. Milestones 1a–5 are local and uncommitted. Check `git status --short` including untracked files. The deletions of the original Go files reflect the move into `cmd/cli` and the shared packages. A fresh clone of that commit alone will lack this work. The local Makefile, build artifacts and disposable fixtures are ignored.
-- **Starting point** — Follow `jobs.Discover` → `jobs.Preview` → `jobs.Inspect` → `Inspection.Run` in `internal/jobs`. Obtain checked tools through `video.CheckTools`. The runner owns the directory lock, publication and cleanup. Wait for it to return before advancing. Preserve its terminal result if cancellation races publication.
-- **Next scope** — Build the in-memory sequential queue in Go. Keep directory reservations separate from the on-disk execution lock. Preserve manual input order and approved names, and revalidate retries. Use the milestone 6 review below for verification. The developer requested a pause before starting this work.
-- **Integration boundary** — `go run ./cmd/cli help` is the current entry point. The legacy concat command still writes directly to destinations. Use only disposable copies. Switch Cobra in milestone 7. The nested Wails module in `experiments/desktop` is a feasibility probe. Desktop integration starts in milestone 8.
-- **Verification** — Offline Go vet and builds passed. Milestones 3–5 record manual walkthroughs, defaults and remaining limitations below. No automated tests were added. Follow the project rules for permission, testing and Git operations.
+- **Working tree** — Branch `feature/ular-gui` at `d158827` contains milestones 1–5. Milestones 6–10 are local and uncommitted. Include untracked files when checking status. The removal of the legacy adapter and batch script is intentional.
+- **Starting point** — See the [build guide](../README.md), [desktop development](desktop-development.md) and [CLI migration](cli-migration.md). The three ignored distribution binaries were rebuilt locally. No deployment took place.
+- **Remaining work** — Run the native macOS checklist on a Mac. Case-insensitive storage and real-world variable-bitrate RMVB are unverified. The low-space checks used simulated failures.
 
 ## Delivery sequence
 
@@ -24,11 +22,11 @@ Keep the existing CLI usable through the refactor. Check desktop feasibility ear
 | 3. Plan inputs and outputs | 2 | Done. Shared discovery, naming, protection and metadata rules | 3–4, 7–9, 14–17, 24–25, 30–35, 37–40, 57–62 |
 | 4. Inspect media | 3 | Done. Verified copy, skip, encode and rejection decisions on Ubuntu | 9–13, 41–44, 61, 68–69 |
 | 5. Execute one job safely | 3–4 | Done on Ubuntu. Verified single-job execution and recovery | 7–8, 11, 14, 18–19, 22, 34, 37–38, 45–48, 57–60 |
-| 6. Run a queue | 5 | Sequential jobs with cancellation and retry | 5–6, 11, 21–23, 36, 53–56, 67 |
-| 7. Deliver the CLI | 6 | Native batch and standalone conversion commands | 28–31, 36, 39–40, 59–60, 63–69 |
-| 8. Connect Wails | 1b, 6–7 | Working desktop bridge on both systems | 1–2, 20, 22, 49–51, 68 |
-| 9. Deliver the desktop workflow | 8 | Three usable pages and session queue | 3–8, 11, 16–17, 20–27, 32–33, 49, 53–58, 62 |
-| 10. Verify and document | 7–9 | Release checklist and local build instructions | All |
+| 6. Run a queue | 5 | Done on Linux. Verified sequential jobs, cancellation and retry | 5–6, 11, 21–23, 36, 53–56, 67 |
+| 7. Deliver the CLI | 6 | Done on Linux. Native batch and standalone conversion commands | 28–31, 36, 39–40, 59–60, 63–69 |
+| 8. Connect Wails | 1b, 6–7 | Implemented on Ubuntu. Darwin arm64 cross-build passed | 1–2, 20, 22, 49–51, 68 |
+| 9. Deliver the desktop workflow | 8 | Implemented on Ubuntu. Verified desktop and CLI parity | 3–8, 11, 16–17, 20–27, 32–33, 49, 53–58, 62 |
+| 10. Verify and document | 7–9 | Ubuntu checks and documentation complete. Native macOS pending | All |
 
 ## Architecture and ownership
 
@@ -159,16 +157,21 @@ Estimate one staged movie at 105% of input bytes for copy or 150% for encode, pl
 
 Offline vet, native Go build, Darwin arm64 package cross-build and both CLI targets passed. The original CLI conversion still matched the baseline byte for byte. Native macOS filesystem verification remains deferred.
 
-### 6. Own queue state in Go
+### 6. Own queue state in Go (done on Linux)
 
 - Use one sequential worker and a synchronized queue per application. Track pending, running and terminal states. Keep request snapshots separate from mutable progress. Release a directory reservation when its last pending or running job finishes.
 - Reject duplicate directory submissions while allowing sibling file jobs from one Convert selection. Support append, remove and reorder for pending work. Revalidate retry requests, including conflicts, before appending them.
 - Use separate batch and current-job cancellation contexts. Cancel current advances after cleanup. Cancel batch prevents the next job from starting. Handle cancellation racing with process completion without deleting a published movie.
 - Continue after individual failures. Retain per-job results, warnings and a final summary in memory. Emit progress and state changes keyed by job ID.
 
-**Review** — Run a batch with a failing middle job. Verify ordering, additions during execution, cancellation at job boundaries, retry of one or all failed jobs and an empty history after restart.
+**Review** — A disposable Go driver on Linux ran the shared queue with FFmpeg under the Go race detector. After a pending move and removal, jobs ran in order 3, 1, 2, 5. Job 1 failed because a destination appeared. Job 5 was appended during execution. Duplicate submission was rejected. An individual retry was blocked until the conflict cleared, then succeeded. Retry all completed two failed siblings. Cancelling during progress stopped only the active job. Cancelling between jobs kept the published movie and cancelled both waiting jobs. History held 14 results and a fresh queue held zero. No race was reported. Offline vet, Linux build and Darwin arm64 cross-build passed. Native macOS execution remains pending.
 
-### 7. Switch Cobra to shared services
+- Create one `jobs.NewQueue` per application. Its optional callback signals a job ID to refresh with `Snapshot`. An empty ID signals a batch change. Callbacks run outside the mutex and may overlap.
+- `Enqueue` rejects invalid selections. `EnqueueBatch` retains inspection errors as individual results. Submit siblings together from one inspection. Only pending jobs can move or be removed.
+- `CancelCurrent` takes the displayed ID. Batch cancellation rejects additions during cleanup and marks waiting jobs cancelled. Wait for the summary before quitting.
+- `RetryFailed` considers the latest failed attempt per job across the session. Valid retries append together and blocked retries return individual errors. New or changed overwrite targets require fresh review and submission. A discovery error without a usable input selection requires rediscovery.
+
+### 7. Switch Cobra to shared services (done on Linux)
 
 - Replace orchestration in `cmd/video_concat.go` at its new location. Add `video convert`. Validate arguments and flag combinations before processing. Use the approved [CLI reference](feature-ular-gui.md#cli-reference) as the flag matrix.
 - Support one movie directory, several explicit directories or one parent with `--batch`. Reject an empty batch parent. Reject custom output and metadata names for batch jobs. Keep explicit concat lists per directory.
@@ -176,17 +179,23 @@ Offline vet, native Go build, Darwin arm64 package cross-build and both CLI targ
 - Check dependencies only for processing commands. Replace the unconditional error exit in the current Cobra root with exit handling after cleanup. Return zero for successful skips and warnings, nonzero for failures and 130 for Ctrl+C.
 - Compare native batch discovery with `batch-concat.sh`. Update references and retire the script once its replacement is verified. Document the change from stopping on the first failure to continuing with a final nonzero status.
 
-**Review** — Run every example in the specification against disposable copies. Verify invalid flag combinations, missing dependencies, help without FFmpeg, per-job diagnostics and final exit codes.
+**Review** — Exercised the [CLI examples](feature-ular-gui.md#cli-reference) on Linux with disposable media. Verified natural part order, custom movie, list and metadata names, multiple directories, native batch discovery, file conversion, directory conversion and compatible skips. A missing dependency check reported both tools while help worked with an empty search path. Invalid arguments, an empty batch parent, unknown commands and conflicting destinations returned 1. Fixed an empty output name that previously passed on a compatible skip. Approved replacements preserved the metadata checksum and refused an input path. Warnings and skips returned 0. Ctrl+C during encoding cancelled both jobs and returned 130 from the compiled CLI with only the inputs remaining. Offline vet, Go build and both Makefile CLI targets passed for Linux amd64 and Darwin arm64. Native macOS execution remains pending.
 
-### 8. Connect Wails to the shared queue
+Compared the old script using a recording stand-in for `ular` with the native command. Both selected Alpha, Broken and Zulu in order. With an invalid middle movie, native processing completed the first and last and returned 1. A separate comparison confirmed hidden directory and symlink differences. Retired the script and legacy Go adapter. See the [migration notes](cli-migration.md).
+
+### 8. Connect Wails to the shared queue (implemented on Ubuntu)
 
 - Integrate the validated desktop build layout. Expose typed operations for preview, enqueue, start, snapshot, pending changes, cancellation and retry. Generate TypeScript bindings from the Go interface.
 - Normalize picker and drop results in Go. Return structured validation and conflict details. Keep encoding off the UI thread. Subscribe to progress and refresh queue state from a snapshot when the UI reconnects.
 - On startup, show missing executable or encoder names and quit after acknowledgement. On close during processing, request confirmation. A declined close keeps processing. A confirmed close waits for batch cancellation and cleanup.
 
-**Review** — Exercise startup errors, selections, event delivery and both close choices on both hosts. Confirm the CLI still builds separately.
+**Review** — The root module now targets Go 1.26.0 for Wails 3.1.0. Used installed Go 1.27.1 and Node 25.9.0. Offline binding generation found one service, 13 methods and eight models. Strict TypeScript checking, Vite production build, Go vet, native Ubuntu build and Darwin arm64 purego cross-build passed. The separately built CLI displayed help and its dependency graph excluded Wails, frontend assets and the desktop service.
 
-### 9. Implement the desktop workflow
+- A disposable launch driver used the embedded production bundle in an Ubuntu WebKit window. With an empty search path the missing FFmpeg and FFprobe acknowledgement closed the window with status 0. A simulated selection event supplied two files. After a reload, Start batch processed both jobs and recorded warnings.
+- During a second batch, declining close kept the encoder running. Elapsed time advanced from 2.6 to 4.6 seconds. Confirming the next close exited with status 0, leaving only both source files.
+- A service walkthrough supplied two directories through a picker callback. It verified mixed-selection rejection, natural and revised part order, custom output, stale revision refusal, explicit overwrite approval, pending movement and removal. Native file chooser interaction and physical drag and drop were previously checked in the feasibility probe only. Repeat them with the production UI. Native macOS execution remains pending.
+
+### 9. Implement the desktop workflow (implemented on Ubuntu)
 
 Follow the [prototype](screenshots/Ular-frontend.png) with English text, system light and dark themes and turquoise accents. Omit Settings and Metadata.
 
@@ -194,7 +203,11 @@ Follow the [prototype](screenshots/Ular-frontend.png) with English text, system 
 - **Convert** — Show independent files, suggested output names, skips and warnings. Let users edit individual names before submission.
 - **Batch jobs** — Resolve conflicts before start, including apply-to-all choices. Require **Start batch** for an idle queue. Resolve new conflicts before appending to a running batch. Display filename, percentage, elapsed time, ETA and speed. Provide pending removal and reordering, both cancellation actions, individual retry, retry all failed jobs and a final summary.
 
-**Review** — Complete the same representative batch through both interfaces. Compare stream properties, names, metadata and results. Check that the desktop stays responsive during probing and encoding.
+**Review** — On Ubuntu, both interfaces completed two concatenations and an AVI conversion and skipped a compatible MP4. Compared the resulting directories recursively. All filenames, video bytes and metadata matched. FFprobe reported silent 160×120 H.264 at 25 fps, two seconds per concatenation and one second per standalone movie. Audio and subtitle coverage remains part of the release checklist.
+
+- Used the embedded React bundle in light and dark windows. Verified custom output names, reversed part order, overwrite review, explicit start, live progress, navigation during encoding and cancellation of the current job followed by completion of its successor.
+- In an isolated Xwayland display, drove the production binary with simulated pointer and keyboard input. Verified native file and folder selection, a two-directory GTK drop and dragging a part to a new position. A busy directory produced a failure with its path. Individual retry failed while locked and Retry all completed after release. Navigating to Batch jobs worked during a 40-file inspection. Attached the pickers to the main window and confirmed the GTK parent warning cleared.
+- Regenerated the Wails bindings for whole-job inclusion. Node 25 strict TypeScript checking, the Vite build, Go vet with and without the desktop tag, ordinary Go build, Linux desktop build and Darwin arm64 purego cross-build passed. Native macOS execution remains pending. See [desktop workflow](desktop-development.md#desktop-workflow).
 
 ### 10. Verify delivery and document migration
 
@@ -205,14 +218,23 @@ Follow the [prototype](screenshots/Ular-frontend.png) with English text, system 
 
 | Release check | macOS | Ubuntu Desktop |
 | --- | --- | --- |
-| Standalone CLI build, desktop build and launch outside a shell | Pending | Pending |
-| Help, missing dependencies, invalid flags and exit status | Pending | Pending |
-| All eight input extensions, natural order, manual order and stream copy | Pending | Pending |
-| Silent, multi-track, subtitle and variable-frame-rate media | Pending | Pending |
-| Existing outputs, protected metadata, alias paths and failed replacement | Pending | Pending |
-| Low space, permissions, process interruption, safe cleanup and lock contention | Pending | Pending |
-| Batch discovery, failed middle job, retry, cancellation and session reset | Pending | Pending |
-| Selection, multiple directory drops, system themes and close confirmation | Pending | Pending |
+| Standalone CLI build, desktop build and launch outside a shell | Pending | Passed. GIO launched the production desktop and two dropped directories completed. |
+| Help, missing dependencies, invalid flags and exit status | Pending | Passed. Help worked with an empty PATH. Missing tools and invalid flags returned 1. Ctrl+C returned 130. |
+| All eight input extensions, natural order, manual order and stream copy | Pending | Passed with fixtures. Synthetic RV20 RealMedia for RMVB. Manual order verified in milestone 9. |
+| Silent, multi-track, subtitle and variable-frame-rate media | Pending | Passed. Two AAC tracks, mov_text subtitles and all 45 VFR timestamps verified. Silent inputs raised warnings. |
+| Existing outputs, protected metadata, alias paths and failed replacement | Pending | Passed on case-sensitive storage. Existing movie, source and metadata survived failed replacement. |
+| Low space, permissions, process interruption, safe cleanup and lock contention | Pending | Passed with simulated low space and publication failure. Actual volume exhaustion untested. |
+| Batch discovery, failed middle job, retry, cancellation and session reset | Pending | Passed. Two successful jobs around one failure. See milestones 6–9 for retries and cancellation. Fresh launch showed empty history. |
+| Selection, multiple directory drops, system themes and close confirmation | Pending | Passed across milestones 8–10. Native GTK selection, both themes, two-folder drop and both close decisions exercised. |
+
+### Release observations on Ubuntu Desktop, 2026-12-20
+
+- **Builds** — Go 1.27.1, Ubuntu amd64, Node 25.9.0, Wails 3.1.0 and FFmpeg 8.0.1. Go formatting, build, vet, strict TypeScript and Vite checks passed. Go test commands compiled the packages and reported no test files. Regenerated bindings matched the included files. The CLI dependency graph excludes Wails and frontend assets.
+- **Packaging correction** — The initial desktop build selected Wails development files despite a production Vite bundle. Added the Wails production tag to `build-desktop` and kept development mode in `dev-desktop`. Confirmed `desktop,production` in the built executable. The production compiler reported upstream GTK X11 deprecation warnings. A temporary GIO entry started the binary from a separate working directory in an isolated Xwayland session. Portal and graphics warnings appeared in the session log. Ular loaded its embedded UI, processed both folders and wrote both metadata files.
+- **Artifacts** — Inspected `dist/ular-linux` (static Linux amd64 CLI), `dist/ular-mac` (Darwin amd64 CLI) and `dist/ular-desktop` (native Linux amd64). A separate Darwin arm64 desktop cross-build with `desktop,production,purego` succeeded. The Darwin binaries were not executed. The deployment dry run printed a Linux CLI rebuild and an rsync command using placeholder values. No transfer ran.
+- **Media** — `video convert` on 13 disposable files completed 12 and skipped one compatible silent MP4 with its bytes unchanged. The odd-sized input became 322×182. The two-part MP4 merge used part 2 before part 10. The extracted Annex B video matched the concatenated source bitstreams byte for byte. See [processing details](cli-migration.md#processing-details) for comparison fields, metadata rounding and space estimates.
+- **Expected failures** — `video concat --batch` on A, B and C identified the corrupt MP4 in B, completed A and C and returned 1. A hard-link destination aliasing the WMV input was rejected with overwrite enabled. A 16 KiB file-size limit interrupted an approved replacement and preserved all previous checksums. A successful replacement preserved edited metadata.
+- **Storage and cancellation** — A read-only directory rejected staging. Process-local fault injection reported zero free bytes for a small MKV. Ular warned and succeeded. Injecting ENOSPC during publication returned 1 and left no output or workspace. A second CLI using a directory symlink reported contention while encoding a 120-second AVI. Interrupting the first CLI preserved the existing movie and both inputs, removed its workspace and released the lock. The next conversion succeeded.
 
 ## Implementation details to verify
 

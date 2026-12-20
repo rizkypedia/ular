@@ -11,6 +11,7 @@ import (
 )
 
 type Inspection struct {
+	group    *video.Tools // Shared only by jobs inspected together.
 	prepared *execution
 	Plan
 	Media    []video.Media
@@ -64,6 +65,7 @@ func Inspect(ctx context.Context, tools video.Tools, jobs []Job) []Inspection {
 	for i, p := range plans {
 		p.fail(results[i].Err)
 		r := &results[i]
+		r.group = &tools
 		r.Plan = p
 		if p.Err != nil {
 			r.prepared = nil
@@ -71,7 +73,7 @@ func Inspect(ctx context.Context, tools video.Tools, jobs []Job) []Inspection {
 		}
 		e := r.prepared
 		e.plan = p
-		e.plan.Job.Inputs = slices.Clone(p.Job.Inputs)
+		e.plan.Job = cloneJob(p.Job)
 		e.strategy = r.Strategy
 		e.strategy.Streams = slices.Clone(r.Strategy.Streams)
 		e.strategy.Warnings = slices.Clone(r.Strategy.Warnings)

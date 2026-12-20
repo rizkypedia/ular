@@ -39,6 +39,10 @@ func validate(j Job) error {
 	if j.Operation == Convert && (len(j.Inputs) != 1 || j.List != nil || j.Metadata != nil) {
 		return errors.New("Convert requires one file per job and no list or metadata override")
 	}
+	// A compatible MP4 may skip destination planning after probing.
+	if j.Output != nil && !validName(movieName(*j.Output)) {
+		return fmt.Errorf("invalid output filename %q", *j.Output)
+	}
 	if j.Skip && (j.Operation != Convert || !strings.EqualFold(filepath.Ext(j.Inputs[0]), ".mp4")) {
 		return errors.New("only a compatible standalone MP4 can be skipped")
 	}
@@ -174,4 +178,9 @@ func resolveNames(plans []Plan) {
 		}
 	}
 	checkConflicts(plans)
+}
+
+// ReplacesMovie reports an existing movie captured during conflict checking.
+func (p Plan) ReplacesMovie() bool {
+	return p.movie.Info != nil
 }

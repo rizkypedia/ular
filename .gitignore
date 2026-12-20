@@ -25,3 +25,5 @@ vendor/
 
 /dist
 Makefile
+/frontend/node_modules/
+/frontend/dist/

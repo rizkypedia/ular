@@ -1,37 +1,33 @@
 package main
 
 import (
-	"fmt"
+	"errors"
+
+	"UlarCli/internal/jobs"
 
 	"github.com/spf13/cobra"
 )
 
-var concatFileName string
-var output string
-var movieInfoFile string
-var videoConcatCmd = &cobra.Command{
-	Use:   "concat [DIR]",
-	Short: "Reads a direcory of splitted video files and concatenate them in a file",
-	Args:  cobra.ExactArgs(1), // Erzwingt genau 1 Argument
-	RunE: func(cmd *cobra.Command, args []string) error {
-		directory := args[0]
-		fmt.Printf("Reading directory '%s'\n", directory)
-		result := createConcatFileFromDir(directory, concatFileName)
-		fmt.Printf("Concatenating files containing in %s", result)
-		if err := transformVideoFromFile(result, directory+"/"+output); err != nil {
-			return err
-		}
-		fmt.Println("Creating Movie Info file")
-		createMovieInfo(directory + "/" + movieInfoFile)
-		fmt.Println("Finish")
-		return nil
-	},
-}
-
 func init() {
-	// Wichtig: An videoConcatCmd anhängen, nicht an rootCmd
-	videoCmd.AddCommand(videoConcatCmd)
-	videoConcatCmd.Flags().StringVar(&output, "output", "output.mp4", "Name of the outpit video file")
-	videoConcatCmd.Flags().StringVar(&concatFileName, "concatfile", "concat.txt", "Name of the concat file")
-	videoConcatCmd.Flags().StringVar(&movieInfoFile, "movieinfofile", "empty-movie_info.json", "Name of the Movie Info File")
+	var batch bool
+	cmd := &cobra.Command{
+		Use:     "concat DIR [DIR...]",
+		Short:   "Join naturally ordered parts in each movie directory",
+		Example: "  ular video concat ./Movie-A ./Movie-B\n  ular video concat ./Movies --batch",
+		Args:    cobra.MinimumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if batch && len(args) != 1 {
+				return errors.New("--batch requires exactly one parent directory")
+			}
+			if (batch || len(args) > 1) && (cmd.Flags().Changed("output") || cmd.Flags().Changed("movieinfofile")) {
+				return errors.New("--output and --movieinfofile require a single movie directory without --batch")
+			}
+			return process(cmd, jobs.Selection{Operation: jobs.Concatenate, Paths: args, Batch: batch})
+		},
+	}
+	addOutputFlags(cmd, "Movie filename (default <directory>.mp4, single directory only)")
+	cmd.Flags().BoolVar(&batch, "batch", false, "Process each immediate subdirectory of one parent")
+	cmd.Flags().String("concatfile", "", "Keep a named parts list in each movie directory")
+	cmd.Flags().String("movieinfofile", "", "Metadata filename (default <output-stem>_info.json, single directory only)")
+	videoCmd.AddCommand(cmd)
 }

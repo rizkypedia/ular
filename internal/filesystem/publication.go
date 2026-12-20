@@ -12,6 +12,12 @@ type Snapshot struct {
 	Info os.FileInfo
 }
 
+// Matches compares an inspected file with an observed version of that file.
+func (s Snapshot) Matches(now os.FileInfo) bool {
+	return s.Info != nil && now != nil && os.SameFile(s.Info, now) &&
+		s.Info.Size() == now.Size() && s.Info.ModTime().Equal(now.ModTime()) && s.Info.Mode() == now.Mode()
+}
+
 func (s Snapshot) Check(source bool) error {
 	stat := os.Lstat
 	if source {
@@ -24,7 +30,7 @@ func (s Snapshot) Check(source bool) error {
 	if err != nil {
 		return err
 	}
-	if s.Info == nil || !os.SameFile(s.Info, now) || s.Info.Size() != now.Size() || !s.Info.ModTime().Equal(now.ModTime()) || s.Info.Mode() != now.Mode() {
+	if !s.Matches(now) {
 		return fmt.Errorf("%s changed since inspection; review the job again", s.Path)
 	}
 	return nil

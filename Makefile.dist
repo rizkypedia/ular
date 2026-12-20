@@ -3,11 +3,13 @@ DIST_DIR := dist
 
 REMOTE ?=
 REMOTE_DIR ?=
+RSYNC_FLAGS ?= -avhP
 
 MAC_ARCH := $(shell go env GOHOSTARCH)
 LINUX_ARCH := amd64
 
-.PHONY: build build-mac build-linux build-all deploy clean
+.PHONY: build build-mac build-linux build-all clean
+.PHONY: check-deploy check-desktop-target deploy deploy-desktop deploy-all
 
 build: build-mac
 
@@ -21,9 +23,26 @@ build-linux:
 
 build-all: build-mac build-linux
 
-deploy: build-linux
+check-deploy:
 	@test -n "$(strip $(REMOTE))" && test -n "$(strip $(REMOTE_DIR))" || { echo "Set REMOTE and REMOTE_DIR before deploying." >&2; exit 1; }
-	rsync -avhP $(DIST_DIR)/$(APP_NAME)-linux $(REMOTE):$(REMOTE_DIR)$(APP_NAME)
+
+# The desktop build is native. Do not send a macOS or ARM binary to the mini PC.
+check-desktop-target: check-deploy
+	@test "$$(go env GOOS)/$$(go env GOARCH)" = "linux/amd64" || { echo "Desktop deployment requires a Linux amd64 build."; exit 1; }
+
+send_cli = rsync $(RSYNC_FLAGS) "$(DIST_DIR)/$(APP_NAME)-linux" "$(REMOTE):$(REMOTE_DIR)$(APP_NAME)"
+send_desktop = rsync $(RSYNC_FLAGS) "$(DIST_DIR)/$(APP_NAME)-desktop" "$(REMOTE):$(REMOTE_DIR)$(APP_NAME)-desktop"
+
+deploy: check-deploy build-linux
+	$(send_cli)
+
+deploy-desktop: check-desktop-target build-desktop
+	$(send_desktop)
+
+# Finish both builds before transferring either executable.
+deploy-all: check-desktop-target build-linux build-desktop
+	$(send_cli)
+	$(send_desktop)
 
 clean:
 	rm -rf $(DIST_DIR)

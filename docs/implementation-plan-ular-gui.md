@@ -6,9 +6,15 @@
 
 **Milestone 10 is complete for the available Ubuntu host.** See the [release checklist](#10-verify-delivery-and-document-migration) for evidence and remaining platform checks.
 
-- **Working tree** — Branch `feature/ular-gui` at `d158827` contains milestones 1–5. Milestones 6–10 are local and uncommitted. Include untracked files when checking status. The removal of the legacy adapter and batch script is intentional.
-- **Starting point** — See the [build guide](../README.md), [desktop development](desktop-development.md) and [CLI migration](cli-migration.md). The three ignored distribution binaries were rebuilt locally. No deployment took place.
+- **Working tree** — The desktop and CLI work is on `main` at `1d51211`. Check `git status --short --branch` before editing. The developer confirmed that the deployed desktop app works on the Ubuntu mini PC.
+- **Starting point** — See the [build guide](../README.md), [desktop development](desktop-development.md) and [CLI migration](cli-migration.md).
 - **Remaining work** — Run the native macOS checklist on a Mac. Case-insensitive storage and real-world variable-bitrate RMVB are unverified. The low-space checks used simulated failures.
+
+### Deferred naming cleanup
+
+The GitHub repository is private. Keep the repository name `ular-cli` and Go module path `UlarCli` for now. The developer plans to rename the GitHub repository separately. Revisit the code cleanup only when the developer explicitly asks to prepare for a public release. A repository rename alone does not trigger this work.
+
+At that point, confirm the final GitHub owner and repository name before choosing the Go module path. Update `go.mod` and Go imports together, regenerate the Wails bindings, update React imports and remove obsolete generated bindings under `frontend/bindings/UlarCli/`. Check documentation for stale references, rebuild both applications and verify a desktop operation through the regenerated bindings. Keep the executable names `ular` and `ular-desktop` unless the developer requests a change.
 
 ## Delivery sequence
 

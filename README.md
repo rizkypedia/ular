@@ -2,6 +2,8 @@
 
 Ular joins split movies and converts individual videos to H.264 MP4 with AAC audio when present. The command-line tool and desktop app process files locally and save movies and JSON metadata beside the originals.
 
+**Why Ular?** This project started as my first attempt at building a command-line tool with Cobra, a Go library for creating CLIs. I named it *Ular*, the Indonesian word for “snake,” as a nod to Cobra. The name stuck when I added the desktop app.
+
 | What you want to do | CLI | Desktop |
 | --- | --- | --- |
 | Join parts of one movie | `ular video concat ./Movie` | **Concatenate** |

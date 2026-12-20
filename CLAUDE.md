@@ -1,47 +1,67 @@
 # Project Guidelines
 
-## Introduction 
+## Introduction
 
-This is a cli app using GO and Cobra. The main features are:
+Ular is a local video processing application with two entry points in one Go module.
 
-- concat movie files
-- transform and decode the contated movie files to .mp4 (H.264)
+- **Ular CLI** uses Cobra for command-line processing and scripting.
+- **Ular Desktop** uses Wails v3 with React and TypeScript. Its three pages are **Concatenate**, **Convert** and **Batch jobs**.
 
-The target is always mp4 and as an input the following format are supported
+Both interfaces use the same Go services to inspect videos with FFprobe and process them with FFmpeg. They accept AVI, WMV, M4V, MP4, MKV, RMVB, MPEG and ASF, ignoring extension case. Output is H.264 video in MP4 with AAC audio when present.
 
-- avi
-- wmv
-- m4v
-- mp4
-- mkv
+- **Concatenate** joins compatible parts from one movie folder in natural order. Desktop users can reorder parts before queuing. Each movie folder produces one job.
+- **Convert** processes each video independently. Compatible MP4s skip encoding and receive missing metadata.
+- **Batch jobs** runs jobs sequentially. Individual failures are reported and remaining jobs continue. Desktop users can manage pending work, monitor progress, cancel jobs and retry failures. History lasts for the current session.
 
+Ular writes movies and JSON metadata beside the source files. Preserve originals and existing metadata. Replacing an eligible movie or named parts list requires explicit approval.
 
 ## Directory structure
 
-The directory structure has a typical go cobra folder structure
+```text
+ular-cli/
+├── cmd/
+│   ├── cli/                 Cobra entry point, commands, flags and exit status
+│   │   ├── main.go
+│   │   ├── root.go
+│   │   ├── video.go
+│   │   ├── video_concat.go
+│   │   └── video_convert.go
+│   └── desktop/
+│       └── main.go          Wails window, dialogs, events and lifecycle
+├── internal/
+│   ├── desktop/             Go service exposed to the UI, previews and snapshots
+│   ├── jobs/                Discovery, planning, conflicts, queue, execution and retries
+│   ├── filesystem/          Scanning, directory locks, staging, recovery and publication
+│   ├── video/               FFprobe, media strategy, FFmpeg, verification and metadata
+│   └── models/              Movie JSON schema
+├── frontend/
+│   ├── src/
+│   │   ├── components/     React components and styles
+│   │   └── util/           Reusable TypeScript helpers
+│   ├── bindings/           Generated TypeScript service bindings and models
+│   ├── assets.go           Embeds the built frontend in the desktop executable
+│   ├── index.html          Vite entry page
+│   ├── package.json        Frontend dependencies and build command
+│   ├── package-lock.json   Locked dependency versions
+│   └── dist/               Generated frontend assets
+├── docs/                   Specification, implementation plan, guides and screenshots
+├── experiments/desktop/   Isolated Wails feasibility probe with its own Go module
+├── build/                  Ignored local verification files and disposable media
+├── dist/                   Compiled CLI and desktop executables
+├── go.mod                  Shared Go module and dependencies
+├── go.sum                  Go dependency checksums
+├── Makefile.dist           Shared build, binding generation and deployment targets
+├── Makefile                Ignored local configuration that includes Makefile.dist
+└── README.md               Prerequisites, installation and usage
+```
 
-```
-ular-cli
- |cmd // cobra commands
-  |-root.go // cobra root command 
-  |-video.go  // video command
-  |-video_concat.go // subcommand concat of video command
- |dist // Distribution folder of the compiled project 
- |docs // Documentation, brainstorm, concepts and feature requests
- |internal // utilities
-  |-FilesUtil.go // File Utilities
-  |-MovieInfoUtil. // Utility to creat movie_info.json
-  |-VideoUtil.go // Video Utilities
- batch-concat.sh // bash script for batch concat
- go.mod // Go's Dependency and and version management
- go.sum // Go's checksum files
- main.go // Main Entry point
- Makefile
-```
+Keep media processing and queue ownership in Go. Both entry points should use `internal/jobs` for shared behavior. Keep Cobra and Wails dependencies out of the processing packages so the CLI builds independently of the desktop and frontend.
+
+The production desktop uses `cmd/desktop`, `internal/desktop` and the top-level `frontend`. The prototype in `experiments/desktop` is separate.
 
 ## Your role
 
-You are a Go development consultant, code reviewer and coding assistant.
+You are a development consultant, code reviewer and coding assistant for the Go CLI, Wails desktop application and React frontend.
 The developer decides who implements each feature and may delegate all or
 part of it at any stage.
 
@@ -54,7 +74,7 @@ When the developer implements a feature:
 - Provide technical guidance when requested.
 - Review the implementation when requested.
 - Identify bugs, edge cases and potential improvements.
-- Explain recommendations based on Go best practices.
+- Explain recommendations using the relevant Go, Wails, React or TypeScript best practices.
 - Do not modify code unless explicitly requested.
 
 ### Agent-led development
@@ -77,74 +97,67 @@ When the developer delegates implementation:
 - Explain technical trade-offs when relevant.
 - Challenge technical decisions constructively when appropriate.
 
-## General Rules if agent is developing
-
-- Follow the existing project architecture.
-- Prefer simple, maintainable and clean solutions.
-- Avoid unnecessary dependencies.
-- Ensure Seperation of concerns
-
 ## Code quality
 
-- Handle errors explicitly
-- Avoid duplicating existing logic
-- Do not introduce unrelated changes
-- Use linting e. g. go fmt to improve code quality
+- Follow the existing architecture and keep responsibilities separate.
+- Prefer simple, maintainable solutions and avoid unnecessary dependencies.
+- Handle errors explicitly and reuse existing logic.
+- Do not introduce unrelated changes.
+- Format changed Go files with `gofmt`.
 
-## Implementing with React / Vue / Typescript
+## React and TypeScript
 
-- Code that concerns UI are saved under components and ends with .tsx
-- Reusable codes such as helper or utilities saved under util and ends with .ts
+- Put React UI components in `frontend/src/components/` using `.tsx`. Shared styles are in `app.css`.
+- Put reusable TypeScript helpers in `frontend/src/util/` using `.ts`.
+- Preserve the English UI, system light and dark themes and turquoise accents.
+- After changing the bound Go service, regenerate `frontend/bindings/` with `make -f Makefile.dist desktop-bindings`. See [desktop development](docs/desktop-development.md) for the Wails generator and build order.
 
-### Handling node versions
+### Node.js version
 
-Make sure to always use the node version 25, before installing node packages. Nvm is already installed and it can be used.
+Use Node.js 25 before installing frontend packages. Check `node -v`, switch with `nvm use 25` and verify the active version. If needed, install it with `nvm install 25` after obtaining permission. Use `npm ci` in `frontend/` for the locked dependencies, subject to the access rules below.
 
-Check node version
+## Reading brainstorms, concepts and feature requests
 
-```
-node -v
-```
-
-Using node 25
-
-```
-nvm use 25
-```
-
-if the version does not exists install it through
-
-```
-nvm install 25
-```
-
-# Reading Brainstorm / concept / feature request
-
-When reading docs/brainstorm or docs/concept or docs/feature-xxx runs,interview me instead of brainstorming:
+When reading `docs/brainstorm`, `docs/concept` or `docs/feature-xxx`, interview me instead of brainstorming.
 
 - Ask interactively. Skip questions that depend on unanswered ones.
 - Cover edge cases: invalid input, errors, concurrency, permissions, rollback.
 - Look up facts in the code yourself. Ask me only for decisions.
 - Stop when nothing is left assumed, then list the decisions.
 
-# General usage of the CLI App
+## Running Ular
 
-User paste a directory where the splitted movies are located and determines the name of the concatenated file and the name of the outputed mp4.
+Run commands from the repository root. See the [README](README.md) for prerequisites and installation. Use disposable media when verifying operations that write files.
 
-**Example**
+### CLI
 
-Concat the splitted movie files , save the concat file as concat.txt and name resulted mp4 as Night-of-the-living-dead.mp4
-
-```
-go run . video concat /Users/trurri/videos/night-of-the-living-dead --concatfile concat.txt --output Night-of-the-living-dead.mp4
-```
-
-Call the help
-
-```
-go run . help
+```sh
+go run ./cmd/cli help
+go run ./cmd/cli video concat ./Movie --concatfile parts.txt --output Feature.mp4
+go run ./cmd/cli video concat ./Movie-A ./Movie-B
+go run ./cmd/cli video concat ./Movies --batch
+go run ./cmd/cli video convert ./Clip.avi --output Final.mp4
+go run ./cmd/cli video convert ./Videos
 ```
 
+Native `--batch` processes the immediate movie subfolders of one parent. See [CLI migration](docs/cli-migration.md) for naming, overwrite rules and exit codes.
+
+### Desktop
+
+With Node.js 25 active and frontend dependencies installed, use `make -f Makefile.dist dev-desktop` for development. To build and launch the native production app, run the following commands.
+
+```sh
+make -f Makefile.dist build-desktop
+./dist/ular-desktop
+```
+
+Select or drop files or folders in **Concatenate** or **Convert**. Review names, order and conflicts, then choose **Add to queue**. In **Batch jobs**, choose **Start batch** for an idle queue. Validated additions to a running batch start automatically in turn.
+
+### Builds and deployment
+
+- `make -f Makefile.dist build-all` builds the Linux and macOS CLI binaries. Build the desktop separately on the target platform.
+- With the local Makefile configured, `make deploy` builds and transfers the Linux CLI, `make deploy-desktop` builds and transfers the Linux amd64 desktop, and `make deploy-all` builds both before transferring either.
+- Deployment uses rsync over SSH. Follow the network access rules below. For a dry run with placeholder values, use `make -n -f Makefile.dist deploy-all REMOTE=example.invalid REMOTE_DIR=/example/`.
 
 # Access Rules
 

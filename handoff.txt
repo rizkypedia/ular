@@ -1,1 +1,2 @@
-Read AGENTS.md and the session handoff in docs/implementation-plan-ular-gui.md. Continue with milestone 6.
+Read AGENTS.md and the session handoff in docs/implementation-plan-ular-gui.md.
+Milestones 1–10 are complete on Ubuntu. Leave the naming cleanup deferred until the developer explicitly requests public-release preparation.

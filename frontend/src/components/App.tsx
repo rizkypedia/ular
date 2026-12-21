@@ -65,7 +65,7 @@ function App() {
   </section></div>
 
   const current = state.Current
-  const count = (state.Pending?.length ?? 0) + (current ? 1 : 0)
+  const count = (state.Pending?.length ?? 0) + (current ? 1 : 0) + (state.History?.filter(j => j.Approval).length ?? 0)
   return <>
     <div className="shell" inert={state.ConfirmClose || closing}>
       <aside>
@@ -92,10 +92,10 @@ function App() {
         </div>
       </main>
     </div>
-    {(state.ConfirmClose || closing) && <Confirmation title="Cancel the batch and close Ular?" dismiss={() => { if (!closing) void resolve(false) }}>
-      <p>Unfinished work will stop. Completed movies will be kept.</p>
+    {(state.ConfirmClose || closing) && <Confirmation title="Close Ular?" dismiss={() => { if (!closing) void resolve(false) }}>
+      <p>Unfinished work will stop and outputs awaiting approval will be discarded. Completed movies will be kept.</p>
       <div className="actions">
-        <button autoFocus disabled={closing} onClick={() => resolve(false)}>Keep running</button>
+        <button autoFocus disabled={closing} onClick={() => resolve(false)}>Keep Ular open</button>
         <button className="danger" disabled={closing} onClick={() => resolve(true)}>{closing ? "Cleaning up…" : "Cancel and close"}</button>
       </div>
     </Confirmation>}

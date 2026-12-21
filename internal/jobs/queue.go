@@ -27,8 +27,8 @@ type JobState struct {
 }
 
 type Summary struct {
-	Results                               []Result
-	Completed, Skipped, Failed, Cancelled int
+	Results                                         []Result
+	Completed, Skipped, Failed, Cancelled, Awaiting int
 }
 
 type QueueSnapshot struct {
@@ -39,10 +39,12 @@ type QueueSnapshot struct {
 }
 
 type entry struct {
-	state    JobState
-	in       Inspection
-	previous *entry
-	retried  bool
+	state     JobState
+	in        Inspection
+	previous  *entry
+	retried   bool
+	review    review
+	resolving bool
 }
 
 // Queue owns one application session. Pending and current entries themselves
@@ -56,7 +58,7 @@ type Queue struct {
 	current                *entry
 	batch                  context.Context
 	stopBatch, stopCurrent context.CancelFunc
-	last                   *Summary
+	last                   []*entry
 }
 
 // changed receives a job ID to refresh via Snapshot (empty for batch changes).
@@ -114,7 +116,7 @@ func (q *Queue) Snapshot() QueueSnapshot {
 		s.History = append(s.History, e.snapshot())
 	}
 	if q.last != nil {
-		last := q.last.clone()
+		last := summarize(q.last)
 		s.Last = &last
 	}
 	return s
@@ -124,17 +126,22 @@ func (q *Queue) stopping() bool {
 	return q.batch != nil && q.batch.Err() != nil
 }
 
+type DurationPolicy struct {
+	AllowMismatch  bool
+	NonInteractive bool
+}
+
 // Enqueue accepts one jointly inspected selection. An invalid selection leaves
 // the queue unchanged. EnqueueBatch keeps per-job inspection errors for Cobra.
-func (q *Queue) Enqueue(ins []Inspection) ([]string, error) {
-	return q.enqueue(ins, false)
+func (q *Queue) Enqueue(ins []Inspection, policy DurationPolicy) ([]string, error) {
+	return q.enqueue(ins, false, policy)
 }
 
-func (q *Queue) EnqueueBatch(ins []Inspection) ([]string, error) {
-	return q.enqueue(ins, true)
+func (q *Queue) EnqueueBatch(ins []Inspection, policy DurationPolicy) ([]string, error) {
+	return q.enqueue(ins, true, policy)
 }
 
-func (q *Queue) enqueue(ins []Inspection, keepFailures bool) ([]string, error) {
+func (q *Queue) enqueue(ins []Inspection, keepFailures bool, policy DurationPolicy) ([]string, error) {
 	if len(ins) == 0 {
 		return nil, errors.New("empty selection")
 	}
@@ -149,7 +156,9 @@ func (q *Queue) enqueue(ins []Inspection, keepFailures bool) ([]string, error) {
 		if in.prepared == nil && in.Err == nil {
 			return nil, errors.New("missing execution plan")
 		}
-		entries = append(entries, newEntry(in))
+		e := newEntry(in)
+		e.review.policy = policy
+		entries = append(entries, e)
 	}
 	q.mu.Lock()
 	for i, e := range entries {
@@ -192,6 +201,11 @@ func (q *Queue) check(e *entry, siblings []*entry) error {
 	duplicate := fmt.Errorf("%s: directory already queued or running", e.in.Job.Directory)
 	if q.current != nil && e.sameDirectory(q.current) {
 		return duplicate
+	}
+	for _, other := range q.history {
+		if other.state.Status == Awaiting && e.sameDirectory(other) {
+			return fmt.Errorf("%s: directory awaiting approval", e.in.Job.Directory)
+		}
 	}
 	for _, other := range q.pending {
 		if e.sameDirectory(other) {

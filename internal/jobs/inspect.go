@@ -74,10 +74,17 @@ func Inspect(ctx context.Context, tools video.Tools, jobs []Job) []Inspection {
 		e := r.prepared
 		e.plan = p
 		e.plan.Job = cloneJob(p.Job)
+		e.duration = video.Duration(r.Media)
+		if e.duration == 0 {
+			for _, m := range r.Media {
+				if _, err := m.Seconds(); err != nil {
+					r.Strategy.Warnings = append(r.Strategy.Warnings, err.Error()+". Input duration unavailable, skipping duration comparison.")
+				}
+			}
+		}
 		e.strategy = r.Strategy
 		e.strategy.Streams = slices.Clone(r.Strategy.Streams)
 		e.strategy.Warnings = slices.Clone(r.Strategy.Warnings)
-		e.duration = video.Duration(r.Media)
 	}
 	return results
 }

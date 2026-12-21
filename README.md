@@ -135,6 +135,23 @@ The first command creates `Clip.mp4` and `Clip_info.json`. A directory conversio
 
 Closing during processing asks for confirmation. Completed files stay on disk. Queue history lasts only for the current session.
 
+## Duration checks in both apps
+
+Ular compares the staged movie with the total input duration before saving it. The same rules apply to shorter and longer outputs.
+
+| Difference | Outcome |
+| --- | --- |
+| Up to 1 second | Accept |
+| Over 1 through 30 seconds | Accept with a warning |
+| Over 30 through 120 seconds | Require approval |
+| Over 120 seconds | Reject |
+
+**Short video safeguard** — Any difference over one second that also exceeds 5% of the expected duration requires interactive approval. The 120-second limit always applies. If a duration is unavailable, Ular warns and skips the comparison. A failed FFprobe command or invalid stream still fails the job.
+
+Use `--allow-duration-mismatch` on either CLI command or select **Allow duration mismatch up to 120 seconds** before queuing in Desktop. This approves eligible differences for that submission only. It never grants overwrite permission or carries over to retries.
+
+Other jobs continue while an output awaits approval. Review it in **Batch jobs** or answer the CLI prompt after processing. Without a terminal, jobs needing interactive approval fail. Rejection discards the staged output and marks the job failed. After a temporary lock, permission or disk space error, retry approval in the same session. Closing Desktop asks before discarding unresolved outputs.
+
 ## Build targets and further reading
 
 Use the distributed Makefile template directly or a local Makefile that includes it.

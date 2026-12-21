@@ -174,7 +174,7 @@ func (s *Service) inspect(ctx context.Context, requests []jobs.Job, base int) (P
 
 // Enqueue accepts whole jobs in preview order. Excluding a job never changes
 // the inspected inputs, names or overwrite decisions of its siblings.
-func (s *Service) Enqueue(id int, included []int, approved []string) ([]string, error) {
+func (s *Service) Enqueue(id int, included []int, approved []string, allowDuration bool) ([]string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.ready(); err != nil {
@@ -199,7 +199,7 @@ func (s *Service) Enqueue(id int, included []int, approved []string) ([]string, 
 		}
 		selected = append(selected, in)
 	}
-	ids, err := s.queue.Enqueue(selected)
+	ids, err := s.queue.Enqueue(selected, jobs.DurationPolicy{AllowMismatch: allowDuration})
 	if err == nil {
 		s.draft = nil
 		s.revision++

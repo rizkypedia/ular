@@ -11,15 +11,15 @@ type State struct {
 }
 
 type Counts struct {
-	Completed, Skipped, Failed, Cancelled int
+	Completed, Skipped, Failed, Cancelled, Awaiting int
 }
 
 type Item struct {
-	ID, RetryOf, Status, Directory, MoviePath, MetadataPath, Error string
-	Inputs, Warnings                                               []string
-	Filename                                                       string
-	ElapsedSeconds, MediaSeconds                                   float64
-	Percent, Speed, ETASeconds                                     *float64
+	ID, RetryOf, Status, Directory, MoviePath, MetadataPath, Error, Approval string
+	Inputs, Warnings                                                         []string
+	Filename                                                                 string
+	ElapsedSeconds, MediaSeconds                                             float64
+	Percent, Speed, ETASeconds                                               *float64
 }
 
 func message(err error) string {
@@ -34,7 +34,7 @@ func item(j jobs.JobState) Item {
 	v := Item{
 		ID: j.JobID, RetryOf: j.RetryOf, Status: string(j.Status), Directory: j.Request.Directory,
 		Inputs: j.Request.Inputs, MoviePath: j.MoviePath, MetadataPath: j.Result.MetadataPath,
-		Error: message(j.Result.Err), Warnings: j.Result.Warnings, Filename: p.Filename,
+		Approval: j.Result.Approval, Error: message(j.Result.Err), Warnings: j.Result.Warnings, Filename: p.Filename,
 		ElapsedSeconds: p.Elapsed.Seconds(), MediaSeconds: p.MediaTime.Seconds(),
 		Percent: p.Percent, Speed: p.Speed,
 	}
@@ -61,7 +61,7 @@ func (s *Service) Snapshot() State {
 		state.Current = &current
 	}
 	if last := q.Last; last != nil {
-		state.Last = &Counts{last.Completed, last.Skipped, last.Failed, last.Cancelled}
+		state.Last = &Counts{last.Completed, last.Skipped, last.Failed, last.Cancelled, last.Awaiting}
 	}
 	return state
 }

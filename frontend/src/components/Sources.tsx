@@ -13,6 +13,7 @@ type Draft = {
   edits: Edit[]
   excluded: number[]
   approved: string[]
+  allowDuration: boolean
   dirty: boolean
 }
 
@@ -45,7 +46,7 @@ export function Sources({ page, running, onQueued }: Props) {
     if (!selection.Paths?.length || page === "batch") return
     const preview = await api.Preview(page, selection.Paths)
     const edits = (preview.Jobs ?? []).map((j, Index) => ({ Index, Inputs: j.Inputs, Output: null }))
-    setDraft({ operation: page, preview, edits, excluded: [], approved: [], dirty: false })
+    setDraft({ operation: page, preview, edits, excluded: [], approved: [], allowDuration: false, dirty: false })
   }
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export function Sources({ page, running, onQueued }: Props) {
 
   function enqueue(value: Draft) {
     void perform("Adding to queue…", async () => {
-      await api.Enqueue(value.preview.ID, included, approved)
+      await api.Enqueue(value.preview.ID, included, approved, value.allowDuration)
       setDraft(undefined)
       onQueued()
     })
@@ -188,6 +189,12 @@ export function Sources({ page, running, onQueued }: Props) {
             </>}
           </article>
         })}
+        <label className="notice">
+          <input type="checkbox" checked={visible.allowDuration}
+            onChange={e => setDraft({ ...visible, allowDuration: e.target.checked })}/>
+          Allow duration mismatch up to 120 seconds
+        </label>
+        <p className="hint">Differences above 5% still require review unless within one second.</p>
         <footer className="line">
           <small>{visible.dirty ? "Check edited names and order before queuing." :
             invalid ? "Resolve errors or exclude affected jobs." :

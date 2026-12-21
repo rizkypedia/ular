@@ -143,6 +143,25 @@ func (w Workspace) recognized() bool {
 	return err == nil && string(data) == string(w.signature())
 }
 
+// Hold protects only this staged output while the movie directory is unlocked.
+// A crash releases the advisory lock, allowing normal recovery.
+func (w Workspace) Hold() (*DirectoryLock, error) { return LockDirectory(w.dir) }
+
+func (w Workspace) CheckHold(hold *DirectoryLock) error {
+	info, err := os.Lstat(w.dir)
+	if err != nil {
+		return err
+	}
+	locked, err := hold.File().Stat()
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() || !os.SameFile(info, locked) {
+		return fmt.Errorf("workspace changed: %s", w.dir)
+	}
+	return nil
+}
+
 // Recover requires the exclusive directory lock. FFmpeg inherits that lock,
 // so a surviving encoder also prevents recovery after the parent dies.
 func (l *DirectoryLock) Recover() error {
@@ -169,7 +188,18 @@ func (l *DirectoryLock) Recover() error {
 		}
 		w := Workspace{filepath.Join(dir, e.Name())}
 		if w.recognized() {
-			problems = append(problems, w.Cleanup())
+			hold, err := w.Hold()
+			if errors.Is(err, ErrBusy) {
+				continue
+			}
+			if err != nil {
+				problems = append(problems, err)
+				continue
+			}
+			if err = w.CheckHold(hold); err == nil {
+				err = w.Cleanup()
+			}
+			problems = append(problems, err, hold.Close())
 		}
 	}
 	return errors.Join(problems...)

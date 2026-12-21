@@ -67,11 +67,27 @@ func (s *Service) RetryFailed(ctx context.Context) []RetryResult {
 	return results
 }
 
+func (s *Service) ResolveDuration(ctx context.Context, id, decision string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.ready(); err != nil {
+		return err
+	}
+	return s.queue.ResolveDuration(ctx, id, decision)
+}
+
 // AllowClose is a native lifecycle hook, deliberately outside the bound methods.
 func AllowClose(s *Service) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.queue.Snapshot().Active {
+	snapshot := s.queue.Snapshot()
+	if !snapshot.Active {
+		for _, j := range snapshot.History {
+			if j.Status == jobs.Awaiting {
+				s.confirming = true
+				return false
+			}
+		}
 		s.closing = true
 		return true
 	}
@@ -92,7 +108,10 @@ func (s *Service) ResolveClose(confirm bool) bool {
 	s.mu.Unlock()
 	if confirm {
 		s.queue.CancelBatch()
-		<-done
+		if done != nil {
+			<-done
+		}
+		s.queue.CancelReviews()
 	}
 	return confirm
 }

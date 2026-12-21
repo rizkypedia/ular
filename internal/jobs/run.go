@@ -14,6 +14,7 @@ import (
 type Status string
 
 const (
+	Awaiting  Status = "awaiting approval"
 	Completed Status = "completed"
 	Skipped   Status = "skipped"
 	Failed    Status = "failed"
@@ -25,6 +26,7 @@ type Result struct {
 	Status                            Status
 	MoviePath, MetadataPath, ListPath string
 	Warnings                          []string
+	Approval                          string
 	Err                               error
 }
 
@@ -44,9 +46,15 @@ func (r *Result) warn(err error) {
 	}
 }
 
-// Run uses the same checked tools as Inspect. The progress callback must return
-// promptly. Cancellation before publication leaves the previous movie intact.
+// Run executes a standalone inspection without a queue to retain staged jobs.
+// Outputs that need interactive approval fail before publication.
 func (in Inspection) Run(ctx context.Context, id string, tools video.Tools, report func(video.Progress)) Result {
+	return in.run(ctx, id, tools, report, &review{policy: DurationPolicy{NonInteractive: true}})
+}
+
+// The progress callback must return
+// promptly. Cancellation before publication leaves the previous movie intact.
+func (in Inspection) run(ctx context.Context, id string, tools video.Tools, report func(video.Progress), review *review) Result {
 	r := Result{JobID: id, Status: Failed}
 	switch {
 	case in.Err != nil:
@@ -55,7 +63,7 @@ func (in Inspection) Run(ctx context.Context, id string, tools video.Tools, repo
 		r.Err = errors.New("inspect the job before execution")
 	default:
 		r.Warnings = slices.Clone(in.prepared.strategy.Warnings)
-		r.Err = in.prepared.run(ctx, tools, report, &r)
+		r.Err = in.prepared.run(ctx, tools, report, &r, review)
 	}
 	if errors.Is(r.Err, context.Canceled) || errors.Is(r.Err, context.DeadlineExceeded) {
 		r.Status = Cancelled
@@ -108,7 +116,7 @@ func (e *execution) spaceWarning() error {
 	return nil
 }
 
-func (e *execution) run(ctx context.Context, tools video.Tools, report func(video.Progress), r *Result) error {
+func (e *execution) run(ctx context.Context, tools video.Tools, report func(video.Progress), r *Result, pending *review) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -154,7 +162,11 @@ func (e *execution) run(ctx context.Context, tools video.Tools, report func(vide
 		}
 		return err
 	}
-	defer func() { r.warn(work.Cleanup()) }()
+	defer func() {
+		if pending.hold == nil {
+			r.warn(work.Cleanup())
+		}
+	}()
 	if !j.Skip {
 		input := j.Inputs[0]
 		if j.Operation == Concatenate {
@@ -176,8 +188,15 @@ func (e *execution) run(ctx context.Context, tools video.Tools, report func(vide
 		if err != nil {
 			return err
 		}
-		if err := e.strategy.Verify(output, e.duration); err != nil {
+		if err := e.strategy.Verify(output); err != nil {
 			return err
+		}
+		warning, approval, err := video.CheckDuration(output, e.duration, pending.policy.AllowMismatch)
+		if err != nil {
+			return err
+		}
+		if warning != "" {
+			r.Warnings = append(r.Warnings, warning)
 		}
 		if err := e.check(); err != nil {
 			return err
@@ -185,7 +204,25 @@ func (e *execution) run(ctx context.Context, tools video.Tools, report func(vide
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if p.ListPath != "" {
+		if approval != "" {
+			if pending.policy.NonInteractive {
+				return fmt.Errorf("%s Approval required but no terminal is available.", approval)
+			}
+			if err := pending.stage(work, p.ListPath != ""); err != nil {
+				return err
+			}
+			r.Status, r.Approval = Awaiting, approval
+			return nil
+		}
+	}
+	return e.publish(ctx, tools, work, r)
+}
+
+func (e *execution) publish(ctx context.Context, tools video.Tools, work filesystem.Workspace, r *Result) error {
+	p := e.plan
+	j := p.Job
+	if !j.Skip {
+		if p.ListPath != "" && r.ListPath == "" {
 			if err := p.list.Publish(work.List(), j.Overwrite); err != nil {
 				return err
 			}

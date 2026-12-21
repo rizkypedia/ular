@@ -14,10 +14,13 @@ function Movie({ item }: { item: Item }) {
 
 export function Batch({ state }: { state: State }) {
   const [error, setError] = useState("")
+  const [resolving, setResolving] = useState(false)
   const [retrying, setRetrying] = useState(false)
   const { Current: current, Last: last, Active: active } = state
   const pending = state.Pending ?? []
   const history = state.History ?? []
+  const awaiting = history.filter(j => j.Approval)
+  const finished = history.filter(j => !j.Approval)
   const retried = new Set([...history, ...pending, ...(current ? [current] : [])].map(j => j.RetryOf))
   const canRetry = (j: Item) => j.Status === "failed" && !retried.has(j.ID)
 
@@ -25,6 +28,12 @@ export function Batch({ state }: { state: State }) {
     setError("")
     try { await action() }
     catch (e) { setError(String(e)) }
+  }
+
+  async function resolve(id: string, decision: "approve" | "reject" | "cancel") {
+    setResolving(true)
+    await act(() => api.ResolveDuration(id, decision))
+    setResolving(false)
   }
 
   async function retry(id?: string) {
@@ -65,6 +74,21 @@ export function Batch({ state }: { state: State }) {
         <button disabled={state.Cancelling} onClick={() => act(() => api.CancelCurrent(current.ID))}>Cancel current job</button>
       </div>
     </article>}
+    {awaiting.length > 0 && <fieldset disabled={state.Cancelling || resolving}>
+      <h2 className="heading">Awaiting approval · {awaiting.length}</h2>
+      {awaiting.map(j => <article key={j.ID}>
+        <Movie item={j}/>
+        <p className="warning">{j.Approval}</p>
+        {j.Error && <p role="alert">{j.Error}</p>}
+        <div className="actions">
+          <button className="primary" onClick={() => resolve(j.ID, "approve")}>
+            {j.Error ? "Retry approval" : "Approve and save"}
+          </button>
+          <button className="danger" onClick={() => resolve(j.ID, "reject")}>Reject</button>
+          <button onClick={() => resolve(j.ID, "cancel")}>Cancel job</button>
+        </div>
+      </article>)}
+    </fieldset>}
     {pending.length > 0 && <fieldset disabled={state.Cancelling}>
       <h2 className="heading">Pending · {pending.length}</h2>
       <OrderList ids={pending.map(j => j.ID)} render={i => <Movie item={pending[i]}/>}
@@ -84,14 +108,14 @@ export function Batch({ state }: { state: State }) {
         </div>)}
       </div>
     </section>}
-    {history.length > 0 && <>
+    {finished.length > 0 && <>
       <div className="line heading">
         <h2>Session history</h2>
         {history.some(canRetry) && <button disabled={retrying || state.Cancelling} onClick={() => retry()}>
           <Icon name="retry"/>{retrying ? "Checking…" : "Retry all failed jobs"}
         </button>}
       </div>
-      {history.slice().reverse().map(j => <article key={j.ID}>
+      {finished.reverse().map(j => <article key={j.ID}>
         <div className="line">
           <Movie item={j}/>
           <span className={"status " + j.Status}>{j.Status}</span>

@@ -21,8 +21,8 @@ export function CancelCurrent(id: string): $CancellablePromise<boolean> {
  * Enqueue accepts whole jobs in preview order. Excluding a job never changes
  * the inspected inputs, names or overwrite decisions of its siblings.
  */
-export function Enqueue(id: number, included: number[] | null, approved: string[] | null): $CancellablePromise<string[] | null> {
-    return $Call.ByID(1144952879, id, included, approved);
+export function Enqueue(id: number, included: number[] | null, approved: string[] | null, allowDuration: boolean): $CancellablePromise<string[] | null> {
+    return $Call.ByID(1144952879, id, included, approved, allowDuration);
 }
 
 export function Move(id: string, index: number): $CancellablePromise<void> {
@@ -42,6 +42,10 @@ export function Remove(id: string): $CancellablePromise<void> {
  */
 export function ResolveClose(confirm: boolean): $CancellablePromise<boolean> {
     return $Call.ByID(2203283735, confirm);
+}
+
+export function ResolveDuration(id: string, decision: string): $CancellablePromise<void> {
+    return $Call.ByID(1448936665, id, decision);
 }
 
 export function Retry(id: string): $CancellablePromise<string> {

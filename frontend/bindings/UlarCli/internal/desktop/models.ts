@@ -6,6 +6,7 @@ export interface Counts {
     "Skipped": number;
     "Failed": number;
     "Cancelled": number;
+    "Awaiting": number;
 }
 
 export interface Edit {
@@ -22,6 +23,7 @@ export interface Item {
     "MoviePath": string;
     "MetadataPath": string;
     "Error": string;
+    "Approval": string;
     "Inputs": string[] | null;
     "Warnings": string[] | null;
     "Filename": string;

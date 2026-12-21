@@ -3,31 +3,30 @@ package jobs
 import (
 	"context"
 	"errors"
-	"slices"
 
 	"UlarCli/internal/video"
 )
 
-func (s Summary) clone() Summary {
-	s.Results = slices.Clone(s.Results)
-	for i, r := range s.Results {
-		s.Results[i] = cloneResult(r)
+func summarize(entries []*entry) Summary {
+	var s Summary
+	for _, e := range entries {
+		r := cloneResult(e.state.Result)
+		s.Results = append(s.Results, r)
+		switch r.Status {
+		case Awaiting:
+			s.Awaiting++
+		case Completed:
+			s.Completed++
+		case Skipped:
+			s.Skipped++
+		case Failed:
+			s.Failed++
+		case Cancelled:
+			s.Cancelled++
+		}
 	}
-	return s
-}
 
-func (s *Summary) add(r Result) {
-	s.Results = append(s.Results, r)
-	switch r.Status {
-	case Completed:
-		s.Completed++
-	case Skipped:
-		s.Skipped++
-	case Failed:
-		s.Failed++
-	case Cancelled:
-		s.Cancelled++
-	}
+	return s
 }
 
 // Start returns a single summary after the last runner has released its lock.
@@ -73,15 +72,30 @@ func (q *Queue) CancelBatch() bool {
 }
 
 func (q *Queue) work(done chan<- Summary) {
-	var summary Summary
+	var batch []*entry
 	for {
 		q.mu.Lock()
 		if len(q.pending) == 0 {
-			q.last = &summary
+			if q.stopping() {
+				// Only cancel outstanding approvals from this batch.
+				var ids []string
+				for _, e := range batch {
+					if e.state.Status == Awaiting {
+						ids = append(ids, e.state.JobID)
+					}
+				}
+				q.mu.Unlock()
+				for _, id := range ids {
+					q.ResolveDuration(context.Background(), id, "cancel")
+				}
+				q.mu.Lock()
+			}
+			q.last = batch
+			summary := summarize(batch)
 			q.stopBatch()
 			q.batch, q.stopBatch = nil, nil
 			q.mu.Unlock()
-			done <- summary.clone()
+			done <- summary
 			close(done)
 			q.notify("")
 			return
@@ -97,15 +111,21 @@ func (q *Queue) work(done chan<- Summary) {
 			e.state.Status = Running
 			q.mu.Unlock()
 			q.notify(id)
-			result = e.in.Run(ctx, id, q.tools, q.progress)
-			cancel()
+			result = e.in.run(ctx, id, q.tools, q.progress, &e.review)
 			q.mu.Lock()
+			if result.Status == Awaiting && ctx.Err() != nil {
+				result.Status, result.Err, result.Approval = Cancelled, ctx.Err(), ""
+				q.mu.Unlock()
+				e.review.discard(&result)
+				q.mu.Lock()
+			}
+			cancel()
 			q.current, q.stopCurrent = nil, nil
 		}
 		// The runner may have published successfully just before cancellation.
 		e.state.Status, e.state.Result = result.Status, result
 		q.history = append(q.history, e)
-		summary.add(result)
+		batch = append(batch, e)
 		q.mu.Unlock()
 		q.notify(id)
 	}

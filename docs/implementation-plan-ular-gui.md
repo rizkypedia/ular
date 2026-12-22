@@ -2,13 +2,15 @@
 
 **Scope** — Implement the [approved specification](feature-ular-gui.md) for private local use on macOS and Ubuntu Desktop. The specification governs observable behaviour. Package names, interfaces and implementation techniques below are proposals. See the [milestone 1 review](baseline-ular-gui.md) for baseline findings and verification status.
 
-## Session handoff — 2026-12-20
+## Session handoff — 2026-12-22
 
-**Milestone 10 is complete for the available Ubuntu host.** See the [release checklist](#10-verify-delivery-and-document-migration) for evidence and remaining platform checks.
+**Ular Desktop and the CLI are available on Ubuntu and macOS.** Milestone 10 is complete on the verified Ubuntu host. The [release checklist](#10-verify-delivery-and-document-migration) predates the native Mac checks summarized below.
+
+- **macOS** — Both applications built and processed videos on macOS 27.3 (Apple silicon, arm64). The developer also confirmed that the local app bundle opened successfully. Native file and folder selection, manual part ordering, batch retries and case-insensitive storage checks passed.
 
 - **Working tree** — The desktop and CLI work is on `main` at `1d51211`. Check `git status --short --branch` before editing. The developer confirmed that the deployed desktop app works on the Ubuntu mini PC.
 - **Starting point** — See the [build guide](../README.md), [desktop development](desktop-development.md) and [CLI migration](cli-migration.md).
-- **Remaining work** — Run the native macOS checklist on a Mac. Case-insensitive storage and real-world variable-bitrate RMVB are unverified. The low-space checks used simulated failures.
+- **Remaining work** — On macOS, verify multi-folder drag and drop, theme switching, low-space handling and recovery after a failed replacement. Real-world variable-bitrate RMVB remains unverified. Ubuntu low-space checks used simulated failures.
 
 ### Deferred naming cleanup
 

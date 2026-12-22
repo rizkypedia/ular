@@ -18,10 +18,10 @@ Supported inputs are AVI, WMV, M4V, MP4, MKV, RMVB, MPEG and ASF. Extensions are
 | --- | --- | --- |
 | Ubuntu 26.04 (amd64) | ✅ Verified | ✅ Verified |
 | Other Linux distributions | 🟡 Untested | 🟡 Untested |
-| macOS | 🟡 Untested | 🟡 Untested |
+| macOS 27.3 (Apple silicon, arm64) | ✅ Verified | ✅ Verified |
 | Windows | ⚪ Unsupported | ⚪ Unsupported |
 
-Other Linux distributions may work with the dependencies listed below. Native macOS testing is pending.
+Other Linux distributions may work with the dependencies listed below.
 
 ## Prerequisites
 
@@ -32,8 +32,12 @@ Both apps need **FFmpeg and FFprobe** on the application's `PATH`. FFmpeg must i
 | Run a compiled binary | FFmpeg and FFprobe | FFmpeg, FFprobe and the native WebView runtime |
 | Build from source | Go 1.26 or newer | Go 1.26 or newer, Make, Node.js 25, npm and the native development tools below |
 
-- **Ubuntu Desktop** — Install FFmpeg using the `ffmpeg` package. For desktop builds, install `build-essential`, `pkg-config`, `libgtk-4-dev` and `libwebkitgtk-6.0-dev`. Ubuntu 26.04 amd64 is the verified platform.
-- **macOS** — Install FFmpeg with `brew install ffmpeg` if you use Homebrew. For desktop builds, install the Xcode Command Line Tools with `xcode-select --install`. Native macOS verification is pending.
+The CLI runs without GTK or WebKit. Ular Desktop uses the following native libraries.
+
+- **Ubuntu Desktop** — Ular Desktop requires GTK 4 and WebKitGTK 6.0 at runtime. To build it from source, install `build-essential`, `pkg-config`, `libgtk-4-dev` and `libwebkitgtk-6.0-dev`.
+- **macOS** — Ular Desktop uses the built-in WebKit framework (`WKWebView`). No GTK or separate WebKit installation is required. To build from source, install the Xcode Command Line Tools with `xcode-select --install`.
+
+For either app, install the `ffmpeg` package on Ubuntu or run `brew install ffmpeg` on macOS if you use Homebrew.
 
 Check the media tools before processing. The last command should list both encoders.
 

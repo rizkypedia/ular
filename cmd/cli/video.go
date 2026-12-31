@@ -8,8 +8,8 @@ import (
 
 	"golang.org/x/term"
 
-	"UlarCli/internal/jobs"
-	"UlarCli/internal/video"
+	"Ular/internal/jobs"
+	"Ular/internal/video"
 
 	"github.com/spf13/cobra"
 )

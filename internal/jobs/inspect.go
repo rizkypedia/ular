@@ -6,8 +6,8 @@ import (
 	"os"
 	"slices"
 
-	"UlarCli/internal/filesystem"
-	"UlarCli/internal/video"
+	"Ular/internal/filesystem"
+	"Ular/internal/video"
 )
 
 type Inspection struct {

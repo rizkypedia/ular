@@ -4,7 +4,7 @@ import (
 	"errors"
 	"os"
 
-	"UlarCli/internal/jobs"
+	"Ular/internal/jobs"
 
 	"github.com/spf13/cobra"
 )

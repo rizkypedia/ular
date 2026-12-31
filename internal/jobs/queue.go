@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"sync"
 
-	"UlarCli/internal/video"
+	"Ular/internal/video"
 )
 
 const (

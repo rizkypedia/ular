@@ -10,11 +10,11 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 export function CancelBatch(): $CancellablePromise<boolean> {
-    return $Call.ByID(270659935);
+    return $Call.ByID(1053210403);
 }
 
 export function CancelCurrent(id: string): $CancellablePromise<boolean> {
-    return $Call.ByID(3424337046, id);
+    return $Call.ByID(4246478594, id);
 }
 
 /**
@@ -22,38 +22,38 @@ export function CancelCurrent(id: string): $CancellablePromise<boolean> {
  * the inspected inputs, names or overwrite decisions of its siblings.
  */
 export function Enqueue(id: number, included: number[] | null, approved: string[] | null, allowDuration: boolean): $CancellablePromise<string[] | null> {
-    return $Call.ByID(1144952879, id, included, approved, allowDuration);
+    return $Call.ByID(1748434435, id, included, approved, allowDuration);
 }
 
 export function Move(id: string, index: number): $CancellablePromise<void> {
-    return $Call.ByID(1583126294, id, index);
+    return $Call.ByID(3498423442, id, index);
 }
 
 export function Preview(operation: string, paths: string[] | null): $CancellablePromise<$models.Preview> {
-    return $Call.ByID(1207810889, operation, paths);
+    return $Call.ByID(2194721565, operation, paths);
 }
 
 export function Remove(id: string): $CancellablePromise<void> {
-    return $Call.ByID(1688141187, id);
+    return $Call.ByID(1729086647, id);
 }
 
 /**
  * ResolveClose waits on the worker from a binding goroutine, never the UI hook.
  */
 export function ResolveClose(confirm: boolean): $CancellablePromise<boolean> {
-    return $Call.ByID(2203283735, confirm);
+    return $Call.ByID(2101844707, confirm);
 }
 
 export function ResolveDuration(id: string, decision: string): $CancellablePromise<void> {
-    return $Call.ByID(1448936665, id, decision);
+    return $Call.ByID(3604169421, id, decision);
 }
 
 export function Retry(id: string): $CancellablePromise<string> {
-    return $Call.ByID(482660479, id);
+    return $Call.ByID(2028607715, id);
 }
 
 export function RetryFailed(): $CancellablePromise<$models.RetryResult[] | null> {
-    return $Call.ByID(2005947082);
+    return $Call.ByID(742164766);
 }
 
 /**
@@ -61,20 +61,20 @@ export function RetryFailed(): $CancellablePromise<$models.RetryResult[] | null>
  * concat ordering. Name and conflict resolution always runs over the full set.
  */
 export function Revise(id: number, edits: $models.Edit[] | null): $CancellablePromise<$models.Preview> {
-    return $Call.ByID(4256103575, id, edits);
+    return $Call.ByID(2400322091, id, edits);
 }
 
 export function Select(directories: boolean): $CancellablePromise<$models.Selection> {
-    return $Call.ByID(2911843279, directories);
+    return $Call.ByID(949094955, directories);
 }
 
 export function Snapshot(): $CancellablePromise<$models.State> {
-    return $Call.ByID(2438400903);
+    return $Call.ByID(450883291);
 }
 
 /**
  * Start outlives the binding call. The window owns the batch lifetime.
  */
 export function Start(): $CancellablePromise<void> {
-    return $Call.ByID(1990612533);
+    return $Call.ByID(2374072649);
 }

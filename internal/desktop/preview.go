@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"UlarCli/internal/jobs"
+	"Ular/internal/jobs"
 )
 
 type Selection struct {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"UlarCli/internal/filesystem"
+	"Ular/internal/filesystem"
 )
 
 // Compare existing objects by identity, and future files by parent directory

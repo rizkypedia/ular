@@ -1,6 +1,6 @@
 import { useState } from "react"
-import * as api from "../../bindings/UlarCli/internal/desktop/service"
-import type { Item, State } from "../../bindings/UlarCli/internal/desktop/models"
+import * as api from "../../bindings/Ular/internal/desktop/service"
+import type { Item, State } from "../../bindings/Ular/internal/desktop/models"
 import { duration, filename } from "../util/video"
 import { Icon } from "./Icons"
 import { OrderList } from "./OrderList"

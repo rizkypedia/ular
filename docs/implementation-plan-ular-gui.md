@@ -14,9 +14,9 @@
 
 ### Deferred naming cleanup
 
-The GitHub repository is private. Keep the repository name `ular-cli` and Go module path `UlarCli` for now. The developer plans to rename the GitHub repository separately. Revisit the code cleanup only when the developer explicitly asks to prepare for a public release. A repository rename alone does not trigger this work.
+The GitHub repository is private. Keep the repository name `ular-cli` and Go module path `Ular` for now. The developer plans to rename the GitHub repository separately. Revisit the code cleanup only when the developer explicitly asks to prepare for a public release. A repository rename alone does not trigger this work.
 
-At that point, confirm the final GitHub owner and repository name before choosing the Go module path. Update `go.mod` and Go imports together, regenerate the Wails bindings, update React imports and remove obsolete generated bindings under `frontend/bindings/UlarCli/`. Check documentation for stale references, rebuild both applications and verify a desktop operation through the regenerated bindings. Keep the executable names `ular` and `ular-desktop` unless the developer requests a change.
+At that point, confirm the final GitHub owner and repository name before choosing the Go module path. Update `go.mod` and Go imports together, regenerate the Wails bindings, update React imports and remove obsolete generated bindings under `frontend/bindings/Ular/`. Check documentation for stale references, rebuild both applications and verify a desktop operation through the regenerated bindings. Keep the executable names `ular` and `ular-desktop` unless the developer requests a change.
 
 ## Delivery sequence
 
@@ -38,7 +38,7 @@ Keep the existing CLI usable through the refactor. Check desktop feasibility ear
 
 ## Architecture and ownership
 
-Keep module `UlarCli`. Both entry points call the same Go services. The CLI and desktop run independently and coordinate through a directory lock. No server, persistent queue or database is needed.
+Keep module `Ular`. Both entry points call the same Go services. The CLI and desktop run independently and coordinate through a directory lock. No server, persistent queue or database is needed.
 
 | Location | Responsibility |
 | --- | --- |

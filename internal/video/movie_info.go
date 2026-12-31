@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"UlarCli/internal/filesystem"
-	"UlarCli/internal/models"
+	"Ular/internal/filesystem"
+	"Ular/internal/models"
 )
 
 // CreateMovieInfo is called after publication or a compatible skip.

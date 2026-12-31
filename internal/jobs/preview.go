@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"UlarCli/internal/filesystem"
+	"Ular/internal/filesystem"
 )
 
 type Plan struct {

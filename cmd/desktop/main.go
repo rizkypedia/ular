@@ -6,9 +6,9 @@ import (
 	"context"
 	"log"
 
-	"UlarCli/frontend"
-	"UlarCli/internal/desktop"
-	"UlarCli/internal/video"
+	"Ular/frontend"
+	"Ular/internal/desktop"
+	"Ular/internal/video"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"

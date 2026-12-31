@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"UlarCli/internal/filesystem"
+	"Ular/internal/filesystem"
 )
 
 type Operation int

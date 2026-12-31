@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"UlarCli/internal/video"
+	"Ular/internal/video"
 )
 
 func summarize(entries []*entry) Summary {

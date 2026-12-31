@@ -1,6 +1,6 @@
 package desktop
 
-import "UlarCli/internal/jobs"
+import "Ular/internal/jobs"
 
 type State struct {
 	StartupError                     string

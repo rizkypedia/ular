@@ -5,8 +5,8 @@ import (
 	"errors"
 	"sync"
 
-	"UlarCli/internal/jobs"
-	"UlarCli/internal/video"
+	"Ular/internal/jobs"
+	"Ular/internal/video"
 )
 
 type Service struct {

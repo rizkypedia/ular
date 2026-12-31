@@ -1,4 +1,4 @@
-module UlarCli
+module Ular
 
 go 1.26.0
 

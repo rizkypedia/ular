@@ -7,8 +7,8 @@ import (
 	"os"
 	"syscall"
 
-	"UlarCli/internal/filesystem"
-	"UlarCli/internal/video"
+	"Ular/internal/filesystem"
+	"Ular/internal/video"
 )
 
 type review struct {

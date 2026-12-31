@@ -3,7 +3,7 @@ package main
 import (
 	"errors"
 
-	"UlarCli/internal/jobs"
+	"Ular/internal/jobs"
 
 	"github.com/spf13/cobra"
 )

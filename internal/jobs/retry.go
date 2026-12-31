@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"UlarCli/internal/filesystem"
+	"Ular/internal/filesystem"
 )
 
 // RetryResult associates a new attempt or a validation error with its failure.
